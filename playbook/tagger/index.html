@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Millers Film Tagger</title>
+<style>
+:root{--green:#0b6b37;--ink:#111;--muted:#5c665f;--line:#d6dbd2;--bg:#f3f4ef;--red:#b3261e;--navy:#15264b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--green);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:18px;letter-spacing:.02em}
+header .src{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header input[type=text]{width:260px;max-width:60vw;padding:7px 9px;border-radius:6px;border:0;font:inherit}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 11px;min-height:40px}
+button.pri{background:var(--green);color:#fff;border-color:var(--green)}
+header button{background:#fff;border:0}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px}
+#stage{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px 8px 0 0;overflow:hidden}
+#stage video,#stage iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+#drop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfd6d0;text-align:center;padding:20px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+.clock{font:700 22px/1 ui-monospace,Menlo,monospace;min-width:92px}
+.pill{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-weight:600}
+.team-MM{background:var(--green);color:#fff;border-color:var(--green)}
+.team-OPP{background:var(--navy);color:#fff;border-color:var(--navy)}
+#player{font:700 20px/1 ui-monospace,Menlo,monospace;min-width:56px;text-align:center}
+.pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:10px}
+.pad button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;font-weight:700}
+.pad button small{font-weight:500;color:var(--muted);font-size:11px}
+.pad button.to{border-color:var(--red);color:var(--red)}
+.nums{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0 10px 10px}
+.nums button{min-height:40px;font-weight:700}
+.side h2{margin:0;padding:10px 12px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+#log{list-style:none;margin:0;padding:0;max-height:52vh;overflow:auto}
+#log li{display:grid;grid-template-columns:64px 34px 1fr auto;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid #eef0ec}
+#log li.OPP{background:#f4f6fb}
+#log a{color:var(--green);font:600 13px ui-monospace,Menlo,monospace;text-decoration:none}
+#log .tag{font-weight:700}
+#log .tag.TO{color:var(--red)}
+#log input{width:100%;border:0;border-bottom:1px dashed var(--line);font:inherit;font-size:13px;padding:2px 0;background:transparent}
+#log button{min-height:30px;padding:2px 8px}
+#sum{padding:10px 12px;display:grid;grid-template-columns:1fr auto auto;gap:2px 14px;font-size:14px}
+#sum b{font-variant-numeric:tabular-nums}
+.keys{padding:8px 12px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:12px;background:#fafaf8}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9}
+#modal .box{background:#fff;border-radius:10px;padding:16px;width:min(460px,92vw)}
+#modal .box h3{margin:0 0 10px}
+#modal .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.row{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
+.flash{animation:fl .5s}
+@keyframes fl{from{background:#e3f3e8}to{background:inherit}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Millers Film Tagger</h1>
+  <div class="src">
+    <input id="game" type="text" placeholder="Game name (e.g. 2026-12-05 Colonial Forge)">
+    <input id="yturl" type="text" placeholder="YouTube link (or open a video file)">
+    <button id="loadyt">Load YouTube</button>
+    <button id="openfile">Open file</button>
+    <button id="manual" title="Watching NFHS in another tab? Run a clock here and match it to the video.">Manual clock</button>
+    <input id="file" type="file" accept="video/*" hidden>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div id="stage"><div id="drop">Load a YouTube link, open a video file, or drop one here.<br>Live game or NFHS in another tab: use Manual clock.</div></div>
+    <div class="bar">
+      <span class="clock" id="clock">0:00</span>
+      <button id="back5" aria-label="Back 5 seconds">-5</button>
+      <button id="play" class="pri">Play / Pause</button>
+      <button id="fwd5" aria-label="Forward 5 seconds">+5</button>
+      <button id="rate">1x</button>
+      <span class="pill">Q <span id="qtr">1</span></span>
+      <button id="team" class="pill team-MM">Milford</button>
+      <span class="pill">Player <span id="player">--</span></span>
+      <button id="setclock" hidden>Set clock</button>
+    </div>
+    <div class="pad" id="pad"></div>
+    <div class="nums" id="nums"></div>
+  </section>
+
+  <aside class="panel side">
+    <h2>Summary</h2>
+    <div id="sum"></div>
+    <h2>Log</h2>
+    <ul id="log"></ul>
+    <div class="row">
+      <button class="pri" id="export">Download tags.csv</button>
+      <button id="copy">Copy CSV</button>
+      <button id="import">Import CSV</button>
+      <button id="clear">Clear game</button>
+      <input id="csvfile" type="file" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="keys">
+      <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> 5s · <kbd>,</kbd><kbd>.</kbd> 1s · <kbd>[</kbd><kbd>]</kbd> speed ·
+      type a jersey number, then a tag key · <kbd>Tab</kbd> switch team · <kbd>Q</kbd> next quarter ·
+      <kbd>N</kbd> note on last tag · <kbd>Backspace</kbd> clear number · <kbd>Z</kbd> undo
+    </div>
+  </aside>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="box">
+  <h3 id="mtitle">Turnover: what kind?</h3>
+  <div class="grid" id="mgrid"></div>
+  <div style="margin-top:10px;text-align:right"><button id="mcancel">Cancel (Esc)</button></div>
+</div></div>
+
+<script>
+const TAGS=[
+  ["TO","T","Turnover"],["STL","S","Steal"],["OR","O","Off board"],["DR","D","Def board"],
+  ["MAKE","M","Made shot"],["MISS","X","Missed shot"],["FT","L","Free throws"],["FOUL","F","Foul"],
+  ["BLK","B","Block"],["AST","A","Assist"],["GOOD","G","Good play"],["FIX","Y","Teach this"]];
+const TO_TYPES=["trap","steal","bad pass","travel","offensive foul","5 sec","backcourt","other"];
+const ROSTER=["1","3","4","5","10","11","12","13","14","15","21","22","24"];  // Milford numbers from the Forge box score; edit as needed
+
+const $=id=>document.getElementById(id);
+const st={tags:[],q:1,team:"MM",num:"",src:null,video:null,yt:null,manual:null,rate:1};
+const key=()=>"tagger:"+($("game").value.trim()||"untitled");
+
+function fmt(s){s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")}
+function now(){
+  if(st.src==="file"&&st.video) return st.video.currentTime;
+  if(st.src==="yt"&&st.yt&&st.yt.getCurrentTime) return st.yt.getCurrentTime();
+  if(st.src==="manual"&&st.manual){const m=st.manual;return m.base+(m.running?(performance.now()-m.t0)/1000:0)}
+  return 0}
+function seek(t){t=Math.max(0,t);
+  if(st.src==="file"&&st.video) st.video.currentTime=t;
+  else if(st.src==="yt"&&st.yt) st.yt.seekTo(t,true);
+  else if(st.src==="manual"&&st.manual){st.manual.base=t;st.manual.t0=performance.now()}}
+function playPause(){
+  if(st.src==="file"&&st.video){st.video.paused?st.video.play():st.video.pause()}
+  else if(st.src==="yt"&&st.yt){st.yt.getPlayerState()===1?st.yt.pauseVideo():st.yt.playVideo()}
+  else if(st.src==="manual"&&st.manual){const m=st.manual;
+    if(m.running){m.base=now();m.running=false}else{m.t0=performance.now();m.running=true}}}
+function setRate(r){st.rate=r;$("rate").textContent=r+"x";
+  if(st.video) st.video.playbackRate=r; if(st.yt&&st.yt.setPlaybackRate) st.yt.setPlaybackRate(r)}
+
+function save(){try{localStorage.setItem(key(),JSON.stringify({tags:st.tags,q:st.q,yt:$("yturl").value}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(key())||"null");if(d){st.tags=d.tags||[];st.q=d.q||1;
+  if(d.yt&&!$("yturl").value) $("yturl").value=d.yt}}catch(e){} render()}
+
+function add(tag,detail=""){
+  const t=Math.round(now()*10)/10;
+  st.tags.push({time:t,clock:fmt(t),quarter:String(st.q),team:st.team,tag,detail,player:st.num,note:""});
+  st.tags.sort((a,b)=>a.time-b.time);
+  st.num="";save();render(t)}
+function askTO(){
+  const g=$("mgrid");g.innerHTML="";
+  TO_TYPES.forEach((ty,i)=>{const b=document.createElement("button");b.textContent=(i+1)+"  "+ty;
+    b.onclick=()=>{closeModal();add("TO",ty)};g.appendChild(b)});
+  $("modal").style.display="flex";st.modal=true}
+function closeModal(){$("modal").style.display="none";st.modal=false}
+
+function render(flashT){
+  $("qtr").textContent=st.q>4?"OT"+(st.q-4):st.q;
+  $("player").textContent=st.num?"#"+st.num:"--";
+  const tb=$("team");tb.className="pill team-"+st.team;tb.textContent=st.team==="MM"?"Milford":"Opponent";
+  const ul=$("log");ul.innerHTML="";
+  st.tags.forEach((r,i)=>{const li=document.createElement("li");li.className=r.team;
+    if(flashT!==undefined&&r.time===flashT) li.classList.add("flash");
+    const a=document.createElement("a");a.href="#";a.textContent=r.clock;a.onclick=e=>{e.preventDefault();seek(r.time-5)};
+    const q=document.createElement("span");q.textContent="Q"+r.quarter;
+    const d=document.createElement("div");
+    d.innerHTML=`<span class="tag ${r.tag}">${r.tag}</span> ${r.detail?"("+r.detail+") ":""}${r.player?"#"+r.player:""} ${r.team==="OPP"?"<small>opp</small>":""}`;
+    const n=document.createElement("input");n.value=r.note;n.placeholder="note";n.setAttribute("aria-label","Note");
+    n.oninput=()=>{r.note=n.value;save()};d.appendChild(n);
+    const x=document.createElement("button");x.textContent="✕";x.setAttribute("aria-label","Delete tag");
+    x.onclick=()=>{st.tags.splice(i,1);save();render()};
+    li.append(a,q,d,x);ul.appendChild(li)});
+  if(flashT!==undefined){const f=ul.querySelector(".flash");if(f) f.scrollIntoView({block:"nearest"})}
+  const c={MM:{},OPP:{}},ty={};
+  st.tags.forEach(r=>{c[r.team][r.tag]=(c[r.team][r.tag]||0)+1;if(r.team==="MM"&&r.tag==="TO") ty[r.detail||"other"]=(ty[r.detail||"other"]||0)+1});
+  let h="<span></span><b>Us</b><b>Them</b>";
+  TAGS.forEach(([t,,name])=>{if(c.MM[t]||c.OPP[t]) h+=`<span>${name}</span><b>${c.MM[t]||0}</b><b>${c.OPP[t]||0}</b>`});
+  const tt=Object.entries(ty).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+" "+v).join(", ");
+  if(tt) h+=`<span style="grid-column:1/-1;margin-top:6px;color:var(--red)">Our turnovers: ${tt}</span>`;
+  $("sum").innerHTML=h}
+
+function csv(){const f=["time","clock","quarter","team","tag","detail","player","note"];
+  const esc=v=>{v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  return [f.join(",")].concat(st.tags.map(r=>f.map(k=>esc(r[k])).join(","))).join("\n")+"\n"}
+function parseCSV(text){const rows=[];let row=[],cur="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch=='"'&&text[i+1]=='"'){cur+='"';i++}else if(ch=='"')q=false;else cur+=ch}
+    else if(ch=='"')q=true;else if(ch==","){row.push(cur);cur=""}
+    else if(ch=="\n"){row.push(cur);rows.push(row);row=[];cur=""}else if(ch!="\r")cur+=ch}
+  if(cur||row.length){row.push(cur);rows.push(row)}
+  const [hd,...body]=rows;return body.filter(r=>r.length>1).map(r=>Object.fromEntries(hd.map((h,i)=>[h,r[i]||""])))}
+
+/* sources */
+function clearStage(){const s=$("stage");s.querySelectorAll("video,iframe,#yt").forEach(n=>n.remove());$("drop").style.display="none";$("setclock").hidden=true}
+function openFile(f){clearStage();const v=document.createElement("video");v.controls=true;v.src=URL.createObjectURL(f);
+  $("stage").appendChild(v);st.video=v;st.src="file";v.playbackRate=st.rate;
+  if(!$("game").value) {$("game").value=f.name.replace(/\.[^.]+$/,"");load()}}
+function ytId(u){const m=String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
+function loadYT(){const id=ytId($("yturl").value.trim());if(!id){$("yturl").focus();return}
+  clearStage();const d=document.createElement("div");d.id="yt";$("stage").appendChild(d);st.src="yt";
+  const make=()=>{st.yt=new YT.Player("yt",{videoId:id,playerVars:{rel:0,modestbranding:1,playsinline:1},
+    events:{onReady:()=>setRate(st.rate)}})};
+  if(window.YT&&YT.Player) make(); else {window.onYouTubeIframeAPIReady=make;
+    const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";
+    s.onerror=()=>{$("drop").style.display="flex";$("drop").textContent="YouTube couldn't load. Check the link, or use Open file or Manual clock."};
+    document.head.appendChild(s)}
+  save()}
+function manual(){clearStage();st.src="manual";st.manual={base:0,t0:performance.now(),running:false};
+  $("setclock").hidden=false;$("drop").style.display="flex";
+  $("drop").innerHTML="Manual clock. Press <b>Set clock</b> and type the video time you're on (e.g. 45:05), then Play together with the video."}
+
+/* wiring */
+$("openfile").onclick=()=>$("file").click();
+$("file").onchange=e=>e.target.files[0]&&openFile(e.target.files[0]);
+$("stage").ondragover=e=>e.preventDefault();
+$("stage").ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f) openFile(f)};
+$("loadyt").onclick=loadYT;$("yturl").onkeydown=e=>{if(e.key==="Enter")loadYT()};$("manual").onclick=manual;
+$("setclock").onclick=()=>{const box=document.createElement("input");box.placeholder="mm:ss";box.style.width="80px";
+  $("setclock").after(box);box.focus();box.onkeydown=e=>{if(e.key==="Enter"){const p=box.value.split(":").map(Number);
+    let s=0;p.forEach(x=>s=s*60+(x||0));st.manual.base=s;st.manual.t0=performance.now();box.remove()}if(e.key==="Escape")box.remove();e.stopPropagation()}};
+$("play").onclick=playPause;$("back5").onclick=()=>seek(now()-5);$("fwd5").onclick=()=>seek(now()+5);
+$("rate").onclick=()=>setRate({1:1.5,1.5:2,2:0.5,0.5:1}[st.rate]||1);
+$("team").onclick=()=>{st.team=st.team==="MM"?"OPP":"MM";render()};
+$("game").onchange=load;
+$("export").onclick=()=>{const b=new Blob([csv()],{type:"text/csv"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download=(($("game").value||"game").replace(/[^\w-]+/g,"_"))+"_tags.csv";a.click()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(csv());$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy failed"}
+  setTimeout(()=>$("copy").textContent="Copy CSV",1500)};
+$("import").onclick=()=>$("csvfile").click();
+$("csvfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const rows=parseCSV(await f.text());
+  st.tags=rows.map(r=>({...r,time:parseFloat(r.time)||0,clock:r.clock||fmt(parseFloat(r.time)||0)}));save();render()};
+$("clear").onclick=()=>{if($("clear").dataset.arm){st.tags=[];save();render();$("clear").textContent="Clear game";delete $("clear").dataset.arm}
+  else{$("clear").textContent="Tap again to clear";$("clear").dataset.arm=1;setTimeout(()=>{$("clear").textContent="Clear game";delete $("clear").dataset.arm},2500)}};
+$("mcancel").onclick=closeModal;
+
+TAGS.forEach(([t,k,name])=>{const b=document.createElement("button");if(t==="TO")b.className="to";
+  b.innerHTML=`${t}<small>${name} · ${k}</small>`;b.onclick=()=>t==="TO"?askTO():add(t);$("pad").appendChild(b)});
+ROSTER.forEach(n=>{const b=document.createElement("button");b.textContent="#"+n;b.onclick=()=>{st.num=n;render()};$("nums").appendChild(b)});
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"&&e.target.type==="text"||e.target.closest&&e.target.closest("#log input")) return;
+  if(st.modal){const i=parseInt(e.key,10);if(i>=1&&i<=TO_TYPES.length){closeModal();add("TO",TO_TYPES[i-1])}
+    if(e.key==="Escape")closeModal();e.preventDefault();return}
+  const k=e.key;
+  if(k===" "){e.preventDefault();playPause();return}
+  if(k==="ArrowLeft"){seek(now()-5);return} if(k==="ArrowRight"){seek(now()+5);return}
+  if(k===","){seek(now()-1);return} if(k==="."){seek(now()+1);return}
+  if(k==="["){setRate(Math.max(.5,st.rate-.5));return} if(k==="]"){setRate(Math.min(2,st.rate+.5));return}
+  if(k==="Tab"){e.preventDefault();st.team=st.team==="MM"?"OPP":"MM";render();return}
+  if(/^[0-9]$/.test(k)){st.num=(st.num+k).slice(-2);render();return}
+  if(k==="Backspace"){st.num="";render();return}
+  const up=k.toUpperCase();
+  if(up==="Q"){st.q=st.q%6+1;save();render();return}
+  if(up==="Z"){st.tags.pop();save();render();return}
+  if(up==="N"){const ins=$("log").querySelectorAll("input");if(ins.length){const last=[...st.tags].reduce((m,r,i)=>r.time>=st.tags[m].time?i:m,0);ins[last].focus();e.preventDefault()}return}
+  const hit=TAGS.find(([,kk])=>kk===up);if(hit){e.preventDefault();hit[0]==="TO"?askTO():add(hit[0])}
+});
+setInterval(()=>{$("clock").textContent=fmt(now())},250);
+render();
+</script>
+</body>
+</html>
