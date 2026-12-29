@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Millers game tracker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tracker">
+<script>try{if(localStorage.getItem('mmPlaybookKey')!=='a0a994da9d6c6df09b286e39a73670d447195cbf9d262b41575e8027fdc2b398')location.replace('../#tracker')}catch(e){location.replace('../')}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1511);--ink:light-dark(#101411,#f1f5f2);--soft:light-dark(#e9efeb,#1d2a23);--dim:light-dark(#4d5a53,#a9b8b0);--g:#0b6b37;--red:#b3202c;--gold:#f2c230}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;border-radius:6px;background:var(--soft);min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+h1,h2{line-height:1.1;margin:0}[hidden]{display:none!important}
+main,.in{max-width:1000px;margin:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700;800&display=swap">
+</head><body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:8px}
+h1{font-size:17px;font-weight:800;white-space:nowrap}.sub{font-size:17px;font-weight:800;margin:0;white-space:nowrap}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.r{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:6px}
+header button{background:#ffffff26;color:#fff;font-weight:700}header button[aria-pressed=true]{background:#fff;color:#0b4a27}
+.fl{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-weight:700;font-size:15px}
+.fl span{background:#00000038;border-radius:6px;padding:4px 8px}.fl .b{background:var(--gold);color:#201a00}
+#bk{color:#fff;font-weight:500;padding:12px 8px 12px 0}
+</style>
+<header><div class="in">
+ <div class="top"><h1><a href="../" id="bk">‹ Playbook</a> Game tracker</h1><p class="sub" id="sc"></p></div>
+ <div class="r" id="qs" role="group" aria-label="Quarter"></div>
+ <div class="r" id="vs" role="group" aria-label="View"></div>
+ <div class="fl"><span id="fu"></span><span id="fo"></span></div>
+</div></header>
+<style>
+main{padding:6px 8px 90px}
+.p,.hd{display:grid;grid-template-columns:minmax(62px,1.5fr) repeat(8,minmax(0,1fr));gap:3px;align-items:center}
+.hd{font-size:13px;font-weight:700;text-align:center;color:var(--dim);padding:4px 0;line-height:1.1;position:sticky;top:var(--h,190px);z-index:4;background:var(--bg)}
+.p{padding:1.5px 0}.n{line-height:1.05;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis}.n b{font-size:20px;font-weight:800;display:block}
+.p button{font-size:20px;font-weight:800}.p button.z{color:var(--dim);font-weight:500}
+.p .m{box-shadow:inset 0 -3px var(--g)}.p .x{box-shadow:inset 0 -3px var(--dim)}
+.p .w{background:var(--gold);color:#201a00}.p .o{background:var(--red);color:#fff}
+@media(min-width:700px){.p button{min-height:54px;font-size:24px}.n{font-size:18px}.n b{font-size:24px;display:inline;margin-right:6px}.hd{font-size:16px}.p,.hd{gap:5px}}
+#undo{position:fixed;inset:auto 0 0;z-index:5;background:var(--ink);color:var(--bg);padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))}
+#undo .in{display:flex;gap:10px;align-items:center;justify-content:space-between}#last{font-weight:700}
+#ub{background:var(--gold);color:#201a00;font-weight:800;padding:0 22px;flex:none}
+</style>
+<main>
+ <section id="grid" aria-label="Tap board"></section>
+<style>
+#sum h2{font-size:22px;margin:18px 0 6px}#sum table{width:100%;border-collapse:collapse;font-size:16px}
+#sum th,#sum td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--soft)}#sum th:first-child,#sum td:first-child{text-align:left}
+#sum th{font-size:14px;color:var(--dim)}#sum td{font-weight:700}
+.act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.act button{font-weight:700}#cp{background:var(--g);color:#fff}
+#tx{width:100%;height:120px;font:16px/1.35 inherit;background:var(--soft);color:var(--ink);border:0;border-radius:6px;padding:10px}
+#log div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--soft);padding:3px 0}#log button{padding:0 14px}
+#set{margin:14px 0;background:var(--soft);border-radius:6px;padding:0 12px}#set summary{padding:12px 0;font-weight:700;cursor:pointer}#set label{display:block;font-weight:700;margin-top:4px}#set input{width:100%;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--dim);border-radius:6px;padding:0 10px;background:var(--bg);color:var(--ink)}#os{background:var(--g);color:#fff;font-weight:700;margin:12px 0;padding:0 18px}
+.note{color:var(--dim);font-size:15px}
+</style>
+ <section id="sum" hidden>
+  <div id="tabs"></div>
+  <details id="set"><summary>Change opponent</summary><label for="on">Opponent</label><input id="on" maxlength="16" autocomplete="off"><label for="od">Date</label><input id="od" maxlength="10" autocomplete="off"><label for="ou">Their numbers, with commas</label><input id="ou" inputmode="text" autocomplete="off"><button id="os">Save opponent</button></details>
+  <div class="act"><button id="cp">Copy summary</button><button id="nw">Start over</button></div>
+  <p class="note" id="msg" role="status"></p>
+  <textarea id="tx" readonly aria-label="Summary text"></textarea>
+  <h2>Every tap</h2><div id="log"></div>
+ </section>
+</main>
+<div id="undo"><div class="in"><span id="last" aria-live="polite"></span><button id="ub">Undo</button></div></div>
+<script>
+{
+const US=[[1,'Haylee'],[3,'Courtney'],[4,'Carter'],[5,'Asia'],[10,'Kenzie'],[11,'Karisma'],[12,'Makena'],[13,'Jazelle'],[14,'Maeva'],[15,'Ming'],[21,'Janel'],[22,'Chanel'],[24,'Leah']];
+const OPP={n:'Woodson',nums:[1,2,3,4,5,10,11,12,13,14,15,21],d:'12/29'},T={us:['Us',US]},K=[['to','Turn-over','turnover',''],['pf','Foul','foul',''],['2m','2 made','2 made','m'],['2x','2 miss','2 missed','x'],['3m','3 made','3 made','m'],['3x','3 miss','3 missed','x'],['fm','FT made','free throw made','m'],['fx','FT miss','free throw missed','x']];
+const Q=['Q1','Q2','Q3','Q4','OT'],KEY='mm-tracker',$=i=>document.getElementById(i);
+let s={e:[],q:0,v:'us',old:null,opp:OPP};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const setT=()=>{T.cg=[s.opp.n,s.opp.nums.map(p=>[p,'']).concat([[-1,'Other']])]};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.e))s={...s,...o}}catch{}
+setT();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+const cnt=(t,k,p,q)=>s.e.filter(e=>e.t===t&&e.k===k&&(p==null||e.p===p)&&(q==null||e.q===q)).length;
+const nm=e=>{const r=T[e.t][1].find(x=>x[0]===e.p);return(e.p>=0?'#'+e.p+' ':'')+(r?r[1]:'')};
+const what=k=>K.find(x=>x[0]===k)[2];
+const tf=t=>s.q>2?cnt(t,'pf',null,3)+cnt(t,'pf',null,4):cnt(t,'pf',null,s.q);
+const ma=(t,a,p,q)=>{const m=cnt(t,a+'m',p,q);return m+'-'+(m+cnt(t,a+'x',p,q))};
+const pts=(t,p,q)=>2*cnt(t,'2m',p,q)+3*cnt(t,'3m',p,q)+cnt(t,'fm',p,q);
+const pct=(t,a)=>{const m=cnt(t,a+'m'),n=m+cnt(t,a+'x');return n?' ('+Math.round(m/n*100)+'%)':''};
+function text(){
+ const L=['Milford Mill vs '+s.opp.n+(s.opp.d?', '+s.opp.d:''),''];
+ for(const t of['us','cg']){L.push(t==='us'?'MILFORD MILL':s.opp.n.toUpperCase(),'Points '+pts(t)+' | Turnovers '+cnt(t,'to')+' | Fouls '+cnt(t,'pf')+' | 2s '+ma(t,'2')+pct(t,'2')+' | 3s '+ma(t,'3')+pct(t,'3')+' | FT '+ma(t,'f')+pct(t,'f'));
+  Q.forEach((q,i)=>{if(s.e.some(e=>e.q===i))L.push(q+': '+pts(t,null,i)+' pts, TO '+cnt(t,'to',null,i)+', fouls '+cnt(t,'pf',null,i)+', 2s '+ma(t,'2',null,i)+', 3s '+ma(t,'3',null,i)+', FT '+ma(t,'f',null,i))});
+  T[t][1].forEach(([p,n])=>{if(s.e.some(e=>e.t===t&&e.p===p))L.push((p>=0?'#'+p+' ':'')+n+': '+pts(t,p)+' pts, TO '+cnt(t,'to',p)+', fouls '+cnt(t,'pf',p)+', 2s '+ma(t,'2',p)+', 3s '+ma(t,'3',p)+', FT '+ma(t,'f',p))});L.push('')}
+ return L.join('\n').trim()}
+function draw(){
+ $('qs').innerHTML=Q.map((q,i)=>`<button data-q="${i}" aria-pressed="${s.q===i}">${q}</button>`).join('');
+ $('vs').innerHTML=[['us','Us'],['cg',esc(s.opp.n)],['sum','Summary']].map(([v,l])=>`<button data-v="${v}" aria-pressed="${s.v===v}">${l}</button>`).join('');
+ for(const[i,t,l]of[['fu','us','Our fouls'],['fo','cg','Their fouls']]){const n=tf(t);$(i).textContent=l+' '+Q[s.q]+': '+n+(n>4?' · bonus':'');$(i).className=n>4?'b':''}
+ $('sc').textContent='Us '+pts('us')+' · '+s.opp.n+' '+pts('cg');
+ const S=s.v==='sum';$('grid').hidden=S;$('sum').hidden=!S;
+ if(!S){const t=s.v;$('grid').innerHTML='<div class="hd"><span></span>'+K.map(k=>`<span>${k[1].replace('Turn-over','TO')}</span>`).join('')+'</div>'+T[t][1].map(([p,n])=>`<div class="p"><div class="n"><b>${p>=0?'#'+p:'?'}</b>${n||'&nbsp;'}</div>`+K.map(([k,,w,c])=>{const x=cnt(t,k,p),f=k==='pf'&&p>=0?(x>4?'o':x>2?'w':''):'';return`<button data-k="${k}" data-p="${p}" class="${x?'':'z'} ${c} ${f}" aria-label="${p>=0?'#'+p+' ':''}${n} ${w}, ${x}">${x}</button>`}).join('')+'</div>').join('')}
+ else{
+  const row=(l,f)=>`<tr><td>${l}</td>${f.map(x=>`<td>${x}</td>`).join('')}</tr>`,H=['Pts','TO','Fouls','2s','3s','FT'],hd=l=>`<tr><th>${l}</th>${H.map(h=>`<th>${h}</th>`).join('')}</tr>`,vals=(t,p,q)=>[pts(t,p,q),cnt(t,'to',p,q),cnt(t,'pf',p,q),ma(t,'2',p,q),ma(t,'3',p,q),ma(t,'f',p,q)];
+  $('tabs').innerHTML=['us','cg'].map(t=>`<h2>${t==='us'?'Milford Mill':esc(s.opp.n)}</h2><table>${hd('')}${row('Game',vals(t))}${Q.map((q,i)=>i<4||s.e.some(e=>e.q===4)?row(q,vals(t,null,i)):'').join('')}</table>`).join('')+['us','cg'].map(t=>`<h2>${t==='us'?'Our players':'Their players'}</h2><table>${hd('')}${T[t][1].filter(([p])=>s.e.some(e=>e.t===t&&e.p===p)).map(([p,n])=>row((p>=0?'#'+p+' ':'')+n,vals(t,p))).join('')||'<tr><td colspan="7">Nothing yet</td></tr>'}</table>`).join('');
+  $('tx').value=text();$('nw').textContent=s.e.length||!s.old?'Start over':'Bring last game back';
+  $('log').innerHTML=s.e.map((e,i)=>`<div><span>${Q[e.q]} · ${esc(T[e.t][0])} ${nm(e)} · ${what(e.k)}</span><button data-d="${i}" aria-label="Remove this tap">Remove</button></div>`).reverse().join('')||'<p class="note">Nothing yet.</p>'}
+ const l=s.e[s.e.length-1];$('last').textContent=l?Q[l.q]+' · '+nm(l)+' '+what(l.k):'Tap a box to count it';$('ub').disabled=!l;save()}
+let arm=0;const hr=new ResizeObserver(()=>document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px'));hr.observe(document.querySelector('header'));
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id!=='nw')arm=0;
+ if(d.q)s.q=+d.q;else if(d.v){s.v=d.v;$('msg').textContent='';scrollTo(0,0)}
+ else if(d.k){s.e.push({t:s.v,p:+d.p,k:d.k,q:s.q,at:Date.now()});try{navigator.vibrate?.(15)}catch{}}
+ else if(d.d)s.e.splice(+d.d,1);
+ else if(b.id==='ub')s.e.pop();
+ else if(b.id==='cp'){navigator.clipboard.writeText(text()).then(()=>$('msg').textContent='Copied.',()=>{$('tx').focus();$('tx').select();$('msg').textContent='Select the text below and copy it.'});return}
+ else if(b.id==='os'){const n=$('on').value.trim(),u=[...new Set(($('ou').value.match(/\d{1,2}/g)||[]).map(Number))].sort((x,y)=>x-y);
+  if(!n||!u.length){$('msg').textContent='Add a name and at least one number.';return}
+  const used=[...new Set(s.e.filter(e=>e.t==='cg'&&e.p>=0).map(e=>e.p))];s.opp={n,d:$('od').value.trim(),nums:[...new Set([...u,...used])].sort((x,y)=>x-y)};setT();$('set').open=false;$('msg').textContent='Saved. '+(s.e.length?'Taps so far were kept. Use Start over for a new game.':'')}
+ else if(b.id==='nw'){
+  if(!s.e.length&&s.old){s.e=s.old;s.old=null}
+  else if(!s.e.length)return;
+  else if(!arm){arm=1;b.textContent='Tap again to clear';return}
+  else{s.old=s.e;s.e=[];s.q=0;arm=0}}
+ draw()});
+$('set').addEventListener('toggle',()=>{if($('set').open){$('on').value=s.opp.n;$('od').value=s.opp.d||'';$('ou').value=s.opp.nums.join(', ')}});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+draw();
+}
+</script></body></html>

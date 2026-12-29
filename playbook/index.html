@@ -55,7 +55,7 @@ button{font:inherit;color:inherit}
 .search input::placeholder{color:rgba(255,255,255,.6)}
 .tabs{background:var(--pine);border-top:1px solid rgba(255,255,255,.08)}
 .tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tab{background:none;border:0;color:rgba(255,255,255,.7);font:600 15px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;padding:12px 12px 11px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab{background:none;border:0;color:rgba(255,255,255,.7);font:600 15px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;padding:12px 12px 11px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;text-decoration:none}
 .tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--wood)}
 
 /* position rail */
@@ -280,14 +280,14 @@ html{scroll-behavior:smooth}
 (function(){
   var H='a0a994da9d6c6df09b286e39a73670d447195cbf9d262b41575e8027fdc2b398', K='mmPlaybookKey';
   var root=document.documentElement;
-  try{ if(localStorage.getItem(K)===H) root.classList.add('unlocked'); }catch(e){}
+  try{ if(localStorage.getItem(K)===H){ root.classList.add('unlocked'); if(location.hash==='#tracker') location.replace('tracker/'); } }catch(e){}
   function hash(s){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)).then(function(b){
     return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join(''); }); }
   document.addEventListener('DOMContentLoaded',function(){
     document.getElementById('gateForm').addEventListener('submit',function(ev){
       ev.preventDefault();
       hash(document.getElementById('gatePw').value.trim()).then(function(h){
-        if(h===H){ try{localStorage.setItem(K,H)}catch(e){} root.classList.add('unlocked'); window.scrollTo(0,0); }
+        if(h===H){ try{localStorage.setItem(K,H)}catch(e){} root.classList.add('unlocked'); if(location.hash==='#tracker'){location.replace('tracker/');return;} window.scrollTo(0,0); }
         else document.getElementById('gateErr').textContent='Wrong password. Ask Coach.';
       });
     });
@@ -307,6 +307,7 @@ html{scroll-behavior:smooth}
     <button class="tab" role="tab" data-view="situations" aria-selected="true">Situations</button>
     <button class="tab" role="tab" data-view="positions" aria-selected="false">Positions</button>
     <button class="tab" role="tab" data-view="gameday" aria-selected="false">Game day</button>
+    <a class="tab" role="tab" href="tracker/" aria-selected="false">Tracker</a>
     <button class="tab" role="tab" data-view="all" aria-selected="false">All plays</button>
     <button class="tab" role="tab" data-view="practice" aria-selected="false">Practice plan</button>
   </div>
